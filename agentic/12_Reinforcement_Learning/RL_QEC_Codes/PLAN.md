@@ -24,7 +24,7 @@ the RL mean), and an update after each step with its plot (at the bottom).
 | 6 | Does RL beat search? | same budget, 10 seeds | **done 11/24**: no |
 | 7 | Noise-aware agent | K_agent(η) ≈ K*(η) | **done 12/17**: learns one code for all noise, never the X-side switch; annealing is ~1,000× cheaper (Check 7.4) |
 | 8 | Past brute force: n = 6, 7 | found codes pass Step 2 | **pass 12/17**: 59 / 59 codes have d = 3; all are the 5-qubit code padded with spare qubits or other degenerate codes, never Steane |
-| 9 | Figures and write-up | page numbers = data | **built 12/17**: makotoyzc.github.io/qec/ (8 figures, 4 live); not pushed yet |
+| 9 | Figures and write-up | page numbers = data | **done 12/17**: live at makotoyzc.github.io/qec/ (8 figures, 4 live) |
 
 Today: Steps 0–5, and 6 if time is left. Stop at every check. Nothing is committed yet.
 
