@@ -6,7 +6,7 @@ Left:  probability of having found C60 (within 1e-3 eV/atom of E_ref) within a b
        the fraction of ecologies that had found C60 by B calls.
 Right: how close each method gets: best energy above E_ref against calls spent.
 
-Usage:  python3 step7_compare.py     (needs step4_results.npz, step5_results.npz, ga_runs/)
+Usage:  python3 step7_compare.py     (needs step4_results.npz, step5_C60.npz, ga_runs/)
         -> step7_compare.png
 """
 import glob
@@ -15,7 +15,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 s4 = np.load("step4_results.npz", allow_pickle=True)
-s5 = np.load("step5_results.npz", allow_pickle=True)
+s5 = np.load("step5_C60.npz")
 E_ref = float(s4["E_ref"])
 ga_files = sorted(f for f in glob.glob("ga_runs/C60_mu0.0_seed*.npz") if "aligned" not in f)
 ga = [np.load(f) for f in ga_files]
@@ -32,9 +32,8 @@ print(f"multistart: {len(ms_E)} starts, {ms_c.sum()} calls, success rate {q_ms:.
       f" best {ms_E.min() - E_ref:+.4f} above E_ref")
 
 # ---- annealing: one point per schedule
-m60 = s5["N"] == 60
-for k, L in enumerate(sorted(set(s5["steps"][m60]))):
-    sel = m60 & (s5["steps"] == L)
+for k, L in enumerate(sorted(set(s5["steps"]))):
+    sel = s5["steps"] == L
     E, c = s5["Eb"][sel], s5["calls"][sel].mean()
     q = np.mean(E < E_ref + 1e-3)
     ax1.plot(B, 1 - (1 - q) ** (B / c), color="C1", alpha=0.4 + 0.15 * k,

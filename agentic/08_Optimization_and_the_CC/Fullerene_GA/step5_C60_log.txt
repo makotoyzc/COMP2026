@@ -1,0 +1,9 @@
+C60 annealing: 54 jobs on 18 processes in 811.1 s
+saved step5_C60.npz
+
+===== C60, T0 = 4000 K, success = within 1e-3 eV/atom of -6.8575 =====
+ MD steps  runs    calls      best    median  success  calls/success   classes
+    10000    18    11637   -6.1817   -6.0808     0.0%            inf   {'bowl': 17, 'fragments': 1}
+    30000    18    31029   -6.4198   -6.2063     0.0%            inf   {'bowl': 18}
+   100000    18   100845   -6.4748   -6.3335     0.0%            inf   {'bowl': 18}
+best run (100000 MD steps): +0.3827 eV/atom above target; bowl, E_b = -6.4748 eV/atom, gap = 0.418 eV, z2:18 z3:42, 5-ring:6 6-ring:13 7-ring:3

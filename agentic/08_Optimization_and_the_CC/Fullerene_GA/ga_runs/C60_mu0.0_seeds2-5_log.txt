@@ -1,0 +1,54 @@
+===== C60, mu = 0.0, seed 2: target -6.8575 eV/atom =====
+  seed 2: 500 matings, 331949 calls, best -6.3301, worst -6.2785 eV/atom, 111 s
+  seed 2: 1000 matings, 594790 calls, best -6.3613, worst -6.3189 eV/atom, 194 s
+  seed 2: 1500 matings, 848726 calls, best -6.3629, worst -6.3291 eV/atom, 273 s
+  seed 2: 2000 matings, 1095209 calls, best -6.3833, worst -6.3457 eV/atom, 351 s
+  seed 2: 2500 matings, 1332467 calls, best -6.4272, worst -6.3881 eV/atom, 429 s
+  seed 2: 3000 matings, 1558763 calls, best -6.4712, worst -6.4196 eV/atom, 502 s
+  seed 2: 3500 matings, 1782052 calls, best -6.4858, worst -6.4545 eV/atom, 573 s
+  seed 2: 4000 matings, 2004043 calls, best -6.4912, worst -6.4674 eV/atom, 642 s
+  seed 2: 4500 matings, 2221513 calls, best -6.4912, worst -6.4699 eV/atom, 708 s
+  seed 2: 5000 matings, 2434947 calls, best -6.4912, worst -6.4736 eV/atom, 773 s
+  seed 2: 5500 matings, 2648269 calls, best -6.4978, worst -6.4736 eV/atom, 839 s
+  seed 2: 6000 matings, 2868391 calls, best -6.4978, worst -6.4736 eV/atom, 908 s
+  not found: best -6.4978 eV/atom (+0.3597 from target) after 6000 matings, 2868391 calls total; last improvement at mating 5328; 142 children accepted; 908 s
+  best: flat, E_b = -6.4978 eV/atom, gap = 0.363 eV, z2:20 z3:40, 5-ring:6 6-ring:8 7-ring:7
+===== C60, mu = 0.0, seed 3: target -6.8575 eV/atom =====
+  seed 3: 500 matings, 379497 calls, best -6.3485, worst -6.2948 eV/atom, 121 s
+  seed 3: 1000 matings, 630756 calls, best -6.4396, worst -6.4043 eV/atom, 198 s
+  seed 3: 1500 matings, 874162 calls, best -6.4457, worst -6.4054 eV/atom, 274 s
+  seed 3: 2000 matings, 1112373 calls, best -6.4500, worst -6.4115 eV/atom, 348 s
+  seed 3: 2500 matings, 1295277 calls, best -6.6299, worst -6.5743 eV/atom, 405 s
+  seed 3: 3000 matings, 1332576 calls, best -6.7626, worst -6.6931 eV/atom, 417 s
+  seed 3: 3500 matings, 1366022 calls, best -6.7790, worst -6.7397 eV/atom, 428 s
+  seed 3: 4000 matings, 1399289 calls, best -6.7790, worst -6.7469 eV/atom, 438 s
+  seed 3: 4500 matings, 1433183 calls, best -6.7790, worst -6.7481 eV/atom, 448 s
+  seed 3: 5000 matings, 1466509 calls, best -6.7879, worst -6.7528 eV/atom, 458 s
+  seed 3: 5500 matings, 1500128 calls, best -6.8220, worst -6.7662 eV/atom, 468 s
+  seed 3: 6000 matings, 1533846 calls, best -6.8220, worst -6.7662 eV/atom, 479 s
+  not found: best -6.8220 eV/atom (+0.0355 from target) after 6000 matings, 1533846 calls total; last improvement at mating 5429; 128 children accepted; 479 s
+  best: cage, E_b = -6.8220 eV/atom, gap = 0.865 eV, z3:60, 5-ring:12 6-ring:20
+===== C60, mu = 0.0, seed 4: target -6.8575 eV/atom =====
+  seed 4: 500 matings, 268062 calls, best -6.6158, worst -6.5388 eV/atom, 87 s
+  seed 4: 1000 matings, 306180 calls, best -6.7345, worst -6.6640 eV/atom, 98 s
+  seed 4: 1500 matings, 340783 calls, best -6.7355, worst -6.6812 eV/atom, 108 s
+  seed 4: 2000 matings, 374650 calls, best -6.7699, worst -6.7277 eV/atom, 118 s
+  seed 4: 2500 matings, 408944 calls, best -6.7699, worst -6.7277 eV/atom, 128 s
+  seed 4: 3000 matings, 443224 calls, best -6.7793, worst -6.7277 eV/atom, 138 s
+  seed 4: 3500 matings, 476967 calls, best -6.7793, worst -6.7511 eV/atom, 147 s
+  seed 4: 4000 matings, 510835 calls, best -6.7926, worst -6.7616 eV/atom, 158 s
+  FOUND: best -6.8575 eV/atom (+0.0000 from target) after 4244 matings, 527210 calls total; last improvement at mating 4244; 127 children accepted; 163 s
+  best: cage, E_b = -6.8575 eV/atom, gap = 1.615 eV, z3:60, 5-ring:12 6-ring:20
+===== C60, mu = 0.0, seed 5: target -6.8575 eV/atom =====
+  seed 5: 500 matings, 345815 calls, best -6.3681, worst -6.2923 eV/atom, 103 s
+  seed 5: 1000 matings, 584328 calls, best -6.4915, worst -6.4273 eV/atom, 172 s
+  seed 5: 1500 matings, 811742 calls, best -6.4915, worst -6.4420 eV/atom, 237 s
+  seed 5: 2000 matings, 1028435 calls, best -6.4915, worst -6.4524 eV/atom, 301 s
+  seed 5: 2500 matings, 1221701 calls, best -6.4973, worst -6.4605 eV/atom, 358 s
+  seed 5: 3000 matings, 1273793 calls, best -6.7274, worst -6.6545 eV/atom, 372 s
+  seed 5: 3500 matings, 1308949 calls, best -6.7587, worst -6.6929 eV/atom, 383 s
+  seed 5: 4000 matings, 1342669 calls, best -6.8077, worst -6.7608 eV/atom, 393 s
+  seed 5: 4500 matings, 1375926 calls, best -6.8077, worst -6.7661 eV/atom, 403 s
+  seed 5: 5000 matings, 1407861 calls, best -6.8340, worst -6.7962 eV/atom, 412 s
+  FOUND: best -6.8575 eV/atom (+0.0000 from target) after 5337 matings, 1429947 calls total; last improvement at mating 5337; 114 children accepted; 419 s
+  best: cage, E_b = -6.8575 eV/atom, gap = 1.615 eV, z3:60, 5-ring:12 6-ring:20

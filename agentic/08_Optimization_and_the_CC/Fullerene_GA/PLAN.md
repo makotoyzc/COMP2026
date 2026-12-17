@@ -10,10 +10,10 @@ Results and numbers for each step are in [RESULTS.md](RESULTS.md).
 | 3 | Relax one cluster downhill; build the C₆₀ target | **done**, Gate 3 passed |
 | — | Pictures: snapshots, GIF, rotatable browser viewer | **done** |
 | 4 | Random multistart on small clusters, C₁₀ to C₂₄, and on C₆₀ | **done**: fails above ~11 atoms (that is the result) |
-| 5 | Simulated annealing (MD) on C₂₀ and C₆₀ | code ready and smoke-tested; full study stopped (too long, ~45 min); needs a shorter plan |
-| 6 | Genetic algorithm on C₆₀ (and C₂₀) | **C₆₀ found** in 1 ecology (seed 1, 4536 matings, 2 min); more ecologies and C₂₀ still to run |
-| 7 | Compare the three searches at equal cost | script ready (`step7_compare.py`); needs Step 5 results and more GA ecologies |
-| 8 | Portfolio writeup | to do |
+| 5 | Simulated annealing (MD) on C₂₀ and C₆₀ | **done** (no 300k schedule): never finds the C₂₀ bowl (slow cooling ends in the ring) or C₆₀ (best 0.38 eV/atom above, no closed cage) |
+| 6 | Genetic algorithm on C₆₀ (and C₂₀) | **done for C₆₀**: 3 of 5 ecologies found it (seeds 1, 4, 5); C₂₀ mutation test not run |
+| 7 | Compare the three searches at equal cost | **done**: level up to ~10⁵ calls, then only the GA finds C₆₀ |
+| 8 | Portfolio writeup | **page built** 2026-12-16 (makotoyzc.github.io/fullerene/, not yet pushed); `export_web.py` writes its data |
 
 ## The idea in one paragraph
 
@@ -167,7 +167,7 @@ Gate 4: (a) the C₂₀ isomer energies agree with D&H: **passed**, to 0.005 eV/
 any of the three C₂₀ isomers, and gets no closer than 0.76 eV/atom to C₆₀. That is the
 baseline the other two methods must beat.
 
-### Step 5: simulated annealing (code ready, not yet run)
+### Step 5: simulated annealing (done)
 
 `anneal.py`, `step5_anneal.py`. Molecular dynamics with a thermostat: heat the cluster
 to 4000 K, lower the temperature linearly to 0, relax. This is the standard way
@@ -182,8 +182,10 @@ Gate 5: on C₂₀, annealing finds the bowl at a lower cost per success than mu
 
 Cost: one C₆₀ MD step is one energy+force call (~3 ms), so a 300k-step anneal takes about
 15–20 min per core. The full set of schedules was about 45 min on 18 cores and was
-stopped on 2026-10-30. A shorter plan: drop the 300k-step schedule (≈ 12 min total), or
-run C₂₀ only first (≈ 2 min).
+stopped on 2026-10-30. Now run in pieces (2026-12-16): C₂₀ alone (114 s), then C₆₀
+without the 300k-step schedule (13.5 min). Each piece saves its own `step5_C{N}.npz`.
+Result: Gate 5 fails on C₂₀ (ring, never the bowl); on C₆₀ the best run is 0.38 eV/atom
+above C₆₀ and no run closes a cage.
 
 ### Step 6: the genetic algorithm (C₆₀ found once)
 
@@ -217,9 +219,9 @@ comparison plot; ring statistics.
 | `demo_relax.py` | `relax_snapshots.png`, `relax_random.gif`, `viewer.html` | 15 s |
 | `parallel.py` | runs jobs on all 18 cores, one BLAS thread each | (library) |
 | `step4_multistart.py` | Step 4, `step4_*.png`, `viewer_step4.html` | 6.5 min |
-| `anneal.py`, `step5_anneal.py` | Step 5, `step5_*`, `viewer_step5.html` | ~45 min as written; ~12 min without the 300k schedule |
-| `ga.py`, `step6_ga.py`, `step6_plots.py` | Step 6, `ga_runs/`, `step6_*`, `viewer_step6_*.html` | 2–4 min per C₆₀ ecology |
-| `step7_compare.py` | Step 7 comparison plot | seconds |
+| `anneal.py`, `step5_anneal.py` | Step 5: `run 20` → `step5_C20.npz` (2 min); `run 60 10000 30000 100000` → `step5_C60.npz` (13.5 min); `plot` → `step5_anneal.png`, `.gif`, `viewer_step5.html` | see left |
+| `ga.py`, `step6_ga.py`, `step6_plots.py` | Step 6, `ga_runs/`, `step6_*`, `viewer_step6_*.html` | 2–15 min per C₆₀ ecology (seeds 1–5 took 124–908 s) |
+| `step7_compare.py` | Step 7 comparison plot (reads `step5_C60.npz`) | seconds |
 
 Python: `~/anaconda3/bin/python3`, run from this folder. Everything parallel runs as 18
 single-threaded processes (6 performance + 12 efficiency cores). The GPU is not used: numpy

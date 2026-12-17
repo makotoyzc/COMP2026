@@ -184,6 +184,74 @@ ring with tails, a ragged sheet, or separate pieces: 26–44% of starts break ap
 Random multistart is nowhere near C₆₀. This is the baseline that annealing (Step 5) and
 the GA (Step 6) have to beat.
 
+## Step 5: simulated annealing (`step5_anneal.py`)
+
+Molecular dynamics with the temperature lowered linearly from 4000 K to 0, then an
+L-BFGS relaxation. Each run starts from random atoms, lightly relaxed. Cost counts every
+MD step as one energy+force call, plus the relaxations.
+
+### C₂₀ (36 runs per schedule, 114 s on 18 cores, 2026-12-16)
+
+| MD steps | calls per run | best | median | reached the bowl | reached the ring | what the runs end as |
+|---|---|---|---|---|---|---|
+| 2,000 | 2,649 | −6.0026 | −5.8079 | 0 | 0 | 16 flat pieces, 12 chains, 5 fragments, 3 curved pieces |
+| 6,000 | 6,583 | −5.9730 | −5.8871 | 0 | 2 | 22 flat pieces, 9 chains, 2 rings, 2 curved pieces, 1 fragments |
+| 20,000 | 20,484 | −5.9730 | −5.9484 | 0 | 14 | 18 flat pieces, 14 rings, 3 chains, 1 curved piece |
+| 60,000 | 60,449 | −5.9730 | −5.9730 | 0 | 20 | 20 rings, 16 rings with a tail |
+
+"Curved piece" is the classifier's "bowl" class: any curved sheet. None of them is the
+bowl isomer; the closest is 0.25 eV/atom above it.
+
+**Gate 5 (C₂₀) fails: no anneal found the bowl (−6.1361).** The slower the cooling, the
+more runs end as the 20-atom ring: −5.9730 eV/atom, 0.163 above the bowl, the same
+dimerized ring as in Step 4 (gap 0.61 eV). At 60,000 steps every run is either that ring
+or a ring with a short tail (−5.9484: 18 two-bonded atoms, one loose end, one junction).
+
+What annealing does beat: random multistart never reached even the ring in 1000 starts
+(its best was −5.948). Annealing reaches the ring at about 53,000 calls per success at
+20,000 steps (14 of 36) and 109,000 at 60,000 steps (20 of 36).
+
+Likely reason (not checked here): annealing ends in the structure that is most stable at
+the temperature where the cluster freezes, not at 0 K. A ring is floppy, so it has more
+vibrational entropy than the bowl, and at a few thousand kelvin that can outweigh its
+0.163 eV/atom energy cost. Turning a ring into a bowl means making many bonds at once,
+which does not happen in picoseconds once the cluster is cool.
+
+### C₆₀ (18 runs per schedule, 811 s on 18 cores, 2026-12-16)
+
+The 300,000-step schedule was not run (it alone was most of the original 45 min).
+
+| MD steps | calls per run | best above C₆₀ | median above C₆₀ | closed cages | 2-bonded atoms (median) | 5 / 6 / 7-rings (median) |
+|---|---|---|---|---|---|---|
+| 10,000 | 11,637 | +0.676 | +0.777 | 0 | 44 | 2 / 1 / 0 |
+| 30,000 | 31,029 | +0.438 | +0.651 | 0 | 33 | 3 / 4 / 1 |
+| 100,000 | 100,845 | +0.383 | +0.524 | 0 | 28 | 5 / 7 / 1 |
+| multistart (Step 4, 720 starts) | 885 | +0.760 | +0.963 | 0 | | |
+
+(eV/atom above E_ref. The classifier calls 53 of the 54 end structures "bowl", i.e.
+curved, but most are chain-rich networks: at 100,000 steps the median run still has 28 of
+its 60 atoms in chains.)
+
+![annealing results](step5_anneal.png)
+
+Black dots: random multistart, one relaxation each. Dashed red: the target.
+
+**Gate 5 (C₆₀): no anneal found C₆₀ or any closed cage.** The best run, at 100,000 steps,
+ends 0.383 eV/atom above C₆₀, half of multistart's best gap (0.760). It is an open curved
+sheet with chains along its edges: 42 three-bonded and 18 two-bonded atoms, 6 pentagons,
+13 hexagons, 3 heptagons, gap 0.42 eV.
+
+- Each roughly 3× longer anneal lowers the median by about 0.13 eV/atom (0.777, 0.651,
+  0.524). If that trend held, reaching C₆₀ would take about 10 million MD steps per run.
+  That is a straight-line guess, and the C₂₀ result says the trend can stall instead.
+- **Against the GA** (full comparison in Step 7): at about 100,000 calls, the cost of one
+  long anneal, the two are level. The GA keeps improving and closes cages; annealing does
+  not. Annealing spent 2.58 million calls in total and found no cage.
+
+`step5_anneal.gif` shows the first 100,000-step run (MD frames every 200 steps, then the
+final relaxation). `viewer_step5.html` has that MD path plus the best structure of every
+schedule, for both sizes.
+
 ## Step 6: the genetic algorithm (`ga.py`, `step6_ga.py`)
 
 Deaven & Ho's settings: population p = 4, parents chosen with weight exp(−E/T) at
@@ -222,6 +290,28 @@ The path is the same as in D&H's Fig. 1:
 
 ![population energy vs matings](step6_C60_energy.png)
 
+### Five ecologies (seeds 2–5 added 2026-12-16, 33 min on 18 cores)
+
+| seed | found C₆₀ | matings | calls | best above C₆₀ | best structure | time |
+|---|---|---|---|---|---|---|
+| 1 | yes | 4,536 | 385,836 | 0 | C₆₀ | 124 s |
+| 2 | no | 6,000 | 2,868,391 | +0.360 | open sheet: 6 pentagons, 8 hexagons, 7 heptagons, 20 edge atoms | 908 s |
+| 3 | no | 6,000 | 1,533,846 | +0.0355 | closed cage, 12 pentagons and 20 hexagons, 3 fused pentagon pairs | 479 s |
+| 4 | yes | 4,244 | 527,210 | 0 | C₆₀ | 163 s |
+| 5 | yes | 5,337 | 1,429,947 | 0 | C₆₀ | 419 s |
+
+**Gate 6 passes: 3 of 5 ecologies found C₆₀** within 6,000 matings. The two failures are
+the two traps already seen in seed 1's path:
+
+- **Seed 3 is stuck in the end game.** It closed a cage with the right ring counts, but 3
+  pairs of pentagons share an edge, 0.0355 eV/atom above C₆₀. Seed 1 passed through a
+  similar cage at mating 1,064 (0.042). Removing a fusion needs a child that changes a few
+  bonds in exactly the right place.
+- **Seed 2 never closed a cage.** Its best is an open curved sheet, like the failed
+  "aligned" run below.
+- Equal matings is not equal cost: relaxing a child took 84 calls on average in seed 1 but
+  478 in seed 2. Step 7 therefore compares methods by calls.
+
 ### What we got wrong first: the parents must be turned independently
 
 The first version cut both parents with the same plane *in their own coordinates*. Run
@@ -241,14 +331,37 @@ A second bug from the first try is also worth recording. We had let a child repl
 rounding noise, 1e−7) then replaced the other members one by one, until all four were the
 same cluster and the search stopped. Now only the nearest-energy twin can be replaced.
 
-## Not yet done (stopped 2026-10-30, 11:41)
+## Step 7: the three searches at equal cost (`step7_compare.py`)
 
-- **Step 5, annealing.** The code works (a 3000-step C₂₀ anneal takes 1.3 s and the
-  temperature follows the ramp), but the full study, 36 C₂₀ and 18 C₆₀ runs per schedule
-  up to 300k MD steps, needed about 45 min and was stopped. No annealing results yet.
-- **More GA ecologies.** One C₆₀ ecology found C₆₀. A success rate needs several more
-  (2–4 min each), and D&H's C₂₀ test (μ = 0 vs 0.05) has not been run.
-- **Step 7, the comparison plot.** `step7_compare.py` is ready and needs the two items above.
+![comparison at equal cost](step7_compare.png)
+
+Left: the chance of having found C₆₀ within a budget of energy+force calls. Right: the best
+energy so far against calls spent (GA: one line per ecology).
+
+| method | runs | calls spent | found C₆₀ | best above C₆₀ (eV/atom) |
+|---|---|---|---|---|
+| random multistart | 720 starts | 636,857 | 0 | +0.760 |
+| annealing, 10k / 30k / 100k MD steps | 18 each | 2.58 million | 0 | +0.383 |
+| genetic algorithm | 5 ecologies | 6.75 million | 3 | 0 |
+
+- **Up to about 100,000 calls the three are close.** At that cost, the GA ecologies are
+  0.27–0.78 eV/atom above C₆₀, single long anneals 0.38–0.76, and multistart's best 0.76.
+- **After that only the GA keeps going down.** Each ecology passed the best of all 54
+  anneals at between 86,000 and 1.6 million calls (median 456,000).
+- **At the budget of the 18 longest anneals together (1.8 million calls)**, 3 of 5 GA
+  ecologies had found C₆₀, a fourth was a closed cage 0.036 above it, and the worst
+  (seed 2, 0.372) was level with the best anneal (0.383).
+- The flat zero lines on the left are measured zeros, not proven ones: 0 successes in 18
+  anneals only says the rate is probably below about 15 % per run (95 % bound), and 0 in
+  720 multistarts below about 0.4 %.
+
+This is Deaven & Ho's point, reproduced at equal cost: plain relaxation and annealing stall
+in open or chain-rich structures, and cut-and-splice crossover is what closes the cage.
+
+## Not yet done (as of 2026-12-16)
+
+- D&H's C₂₀ test (mutation rate μ = 0 vs 0.05) has not been run.
+- Step 8: the portfolio page is built (2026-12-16) but not yet pushed.
 
 ## Open items
 

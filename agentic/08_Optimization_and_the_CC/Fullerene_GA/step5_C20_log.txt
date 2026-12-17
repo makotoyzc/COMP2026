@@ -1,0 +1,11 @@
+multistart, C20: bowl found by 0.0% of 1000 starts, 440 calls each
+C20 annealing: 144 jobs on 18 processes in 113.3 s
+saved step5_C20.npz
+
+===== C20, T0 = 4000 K, success = within 1e-3 eV/atom of -6.1361 =====
+ MD steps  runs    calls      best    median  success  calls/success   classes
+     2000    36     2649   -6.0026   -5.8079     0.0%            inf   {'bowl': 3, 'chain': 12, 'flat': 16, 'fragments': 5}
+     6000    36     6583   -5.9730   -5.8871     0.0%            inf   {'bowl': 2, 'chain': 9, 'flat': 22, 'fragments': 1, 'ring': 2}
+    20000    36    20484   -5.9730   -5.9484     0.0%            inf   {'bowl': 1, 'chain': 3, 'flat': 18, 'ring': 14}
+    60000    36    60449   -5.9730   -5.9730     0.0%            inf   {'flat': 16, 'ring': 20}
+best run (2000 MD steps): +0.1335 eV/atom above target; flat, E_b = -6.0026 eV/atom, gap = 1.212 eV, z1:1 z2:10 z3:9, 5-ring:2 6-ring:2 7-ring:1

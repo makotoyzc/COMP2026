@@ -1,0 +1,6 @@
+multistart: 720 starts, 636857 calls, success rate 0.000%, best +0.7602 above E_ref
+annealing 10000 steps: 18 runs, 11637 calls each, success 0%, best +0.6758, median +0.7767
+annealing 30000 steps: 18 runs, 31029 calls each, success 0%, best +0.4377, median +0.6512
+annealing 100000 steps: 18 runs, 100845 calls each, success 0%, best +0.3827, median +0.5240
+GA: 5 ecologies, found in 3; calls to find: [385836, 527210, 1429947]
+saved step7_compare.png
