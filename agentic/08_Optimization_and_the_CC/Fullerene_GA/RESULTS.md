@@ -361,7 +361,7 @@ in open or chain-rich structures, and cut-and-splice crossover is what closes th
 ## Not yet done (as of 2026-12-16)
 
 - D&H's C₂₀ test (mutation rate μ = 0 vs 0.05) has not been run.
-- Step 8: the portfolio page is built (2026-12-16) but not yet pushed.
+- Step 8 is done: the page is live at https://makotoyzc.github.io/fullerene/ (2026-12-16).
 
 ## Open items
 

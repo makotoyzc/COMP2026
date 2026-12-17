@@ -13,7 +13,7 @@ Results and numbers for each step are in [RESULTS.md](RESULTS.md).
 | 5 | Simulated annealing (MD) on C₂₀ and C₆₀ | **done** (no 300k schedule): never finds the C₂₀ bowl (slow cooling ends in the ring) or C₆₀ (best 0.38 eV/atom above, no closed cage) |
 | 6 | Genetic algorithm on C₆₀ (and C₂₀) | **done for C₆₀**: 3 of 5 ecologies found it (seeds 1, 4, 5); C₂₀ mutation test not run |
 | 7 | Compare the three searches at equal cost | **done**: level up to ~10⁵ calls, then only the GA finds C₆₀ |
-| 8 | Portfolio writeup | **page built** 2026-12-16 (makotoyzc.github.io/fullerene/, not yet pushed); `export_web.py` writes its data |
+| 8 | Portfolio writeup | **done** 2026-12-16: live at makotoyzc.github.io/fullerene/; `export_web.py` writes its data |
 
 ## The idea in one paragraph
 
