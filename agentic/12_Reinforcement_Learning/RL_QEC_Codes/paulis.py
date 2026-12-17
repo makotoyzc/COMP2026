@@ -41,10 +41,12 @@ def symp_matrix(A, B):
 
 # ---- gates -------------------------------------------------------------------
 
-def actions(n):
-    """Every gate on n qubits: H on each, S on each, CNOT on each ordered pair."""
+def actions(n, line=False):
+    """Every gate on n qubits: H on each, S on each, CNOT on each ordered pair.
+    line=True (Step 8): qubits on a line, CNOT only between neighbors (both directions)."""
     gates = [("H", i) for i in range(n)] + [("S", i) for i in range(n)]
-    gates += [("CNOT", c, t) for c in range(n) for t in range(n) if c != t]
+    gates += [("CNOT", c, t) for c in range(n) for t in range(n)
+              if c != t and (not line or abs(c - t) == 1)]
     return gates
 
 

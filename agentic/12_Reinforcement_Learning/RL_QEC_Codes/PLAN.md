@@ -22,9 +22,9 @@ the RL mean), and an update after each step with its plot (at the bottom).
 | 4 | Environment + non-RL baselines | env K = kl.py K | **pass 11/24** |
 | 5 | RL agent, one noise model | finds a 5-qubit code | **pass 11/24** (with the +1 bonus) |
 | 6 | Does RL beat search? | same budget, 10 seeds | **done 11/24**: no |
-| 7 | Noise-aware agent | K_agent(η) ≈ K*(η) | **partial 11/24**: Z side yes, X side no |
-| 8 | Past brute force: n = 6, 7 | found codes pass Step 2 | stretch |
-| 9 | Figures and write-up | | to do |
+| 7 | Noise-aware agent | K_agent(η) ≈ K*(η) | **done 12/17**: learns one code for all noise, never the X-side switch; annealing is ~1,000× cheaper (Check 7.4) |
+| 8 | Past brute force: n = 6, 7 | found codes pass Step 2 | **pass 12/17**: 59 / 59 codes have d = 3; all are the 5-qubit code padded with spare qubits or other degenerate codes, never Steane |
+| 9 | Figures and write-up | page numbers = data | **built 12/17**: makotoyzc.github.io/qec/ (8 figures, 4 live); not pushed yet |
 
 Today: Steps 0–5, and 6 if time is left. Stop at every check. Nothing is committed yet.
 
@@ -395,6 +395,7 @@ Steps 6 and 7 test both halves of this claim.
 | `check3.py`, `check4.py` | 3, 4 | checks, numbers and plots |
 | `agent.py` | 5 | policy/value net and the training loop |
 | `step5_train.py`, `step6_compare.py`, `step7_noise_aware.py` | 5–7 | runs and plots |
+| `step8_scaling.py` | 8 | n = 5–7 on a line: annealing without the lookup table, RL, Check 8 |
 
 ---
 
@@ -978,8 +979,103 @@ What it means so far: the noise-aware policy works on the Z-biased half, the hal
 matters for cat qubits. It does not yet find the X-side switch, so the claim "one
 network replaces many searches" holds for part of the noise range, not all of it.
 
+#### Longer runs, six seeds (2026-12-17)
+`python step7_noise_aware.py 4 A 15 log=1e-6 seed=S [xside=0.5]`: six runs at once,
+3 cores each (all 18 cores), 15 min each, 79–90 M evaluations per run. Three seeds with
+the settings above, and three that draw half of all episodes from X-heavy noise
+(η ≤ 0.1), to test whether the X side failed for lack of training signal. Each run
+writes its own `figures/step7_<tag>.png` and `data/step7_<tag>_test.json`. The GPU was
+not used: one update spends about 30 ms in the environment (NumPy) and 5 ms in the
+2 × 128 network, and that network is slower on the GPU (8.9 ms) than on the CPU (5.1 ms).
+
+| run | within 10 % of K*, seen / unseen | exact best class, seen / unseen |
+|---|---|---|
+| 5 min, seed 0 (above) | 4 / 12, 83 / 104 | 3 / 12, 57 / 104 |
+| 15 min, seeds 0 and 1 | 7 / 12, 92 / 104 | 7 / 12, 92 / 104 |
+| 15 min, seed 2 | 1 / 12, 14 / 104 | 0, 0 (stuck early) |
+| 15 min, X-heavy half, seeds 0 and 2 | 7 / 12, 92 / 104 | 7 / 12, 92 / 104 |
+| 15 min, X-heavy half, seed 1 | 1 / 12, 26 / 104 | 0, 0 (stuck early) |
+
+- **The four runs that learned all give the same code class, (0, 0, 2, 4, 0), at every
+  noise level**, with one 8- or 9-gate circuit per run. The agent ignores its noise inputs. That
+  class is the best one everywhere except strongly X-heavy noise: below η ≈ 0.0025,
+  0.0126 and 0.025 at p = 0.01, 0.05 and 0.1, Step 3's switch points.
+- Below the switch the best class is (0, 1, 1, 4, 0), and the agent's code is up to
+  1.92× worse in K (p = 0.1, η = 0.001). That class is not harder to build (shortest encoder 5 gates, against
+  7 for the agent's class), but it is 10× rarer: 48 codes against 480.
+- Drawing half of all episodes from X-heavy noise changed nothing.
+- 2 of 6 seeds got stuck early and never learned.
+
+**Check 7 now:** 1. 7 / 12; 2. 92 / 104; 3. **no**: it never switches (the 5-minute run
+switched, but in the wrong place); 4. below.
+
+**Check 7.4: cost.** `python check7_cost.py TAG ...` (3 s, log in
+`data/check7_cost_log.txt`). Annealing (the Step 6 baseline), 10 seeds per noise model,
+on the 29 values of η at p = 0.05: every seed finds the exact best code at every η, with
+a median of 651 to 7,378 evaluations, 76,160 for all 29. One trained policy: 79–90 M
+evaluations of training, then at most 14 evaluations per noise model, right at 24 of the 29. Training
+pays off only after about 30,000 noise models, and even then it is wrong on the X side.
+
+What it means: at n = 4, "one network replaces many searches" does not hold. The space
+is small (11,475 codes), so annealing is cheap, and the agent learns one robust code
+instead of a rule that depends on the noise. RL would need a problem where each search
+is expensive, which means larger n (Step 8).
+
 ### Step 8 — Past brute force
-Not run yet.
+Run 2026-12-17, `python step8_scaling.py anneal N SEED T_MAX 30000` (one seed per process,
+up to 18 at once), `python step8_scaling.py rl N SEED 12 24` (9 runs × 2 threads, 12 min),
+`python step8_scaling.py report`. About 22 min of wall time, all 18 cores. Depolarizing, p = 0.05,
+qubits on a line: CNOT only between neighbors, so 19 / 23 / 27 actions at n = 5 / 6 / 7.
+GPU not used, for the Step 7 reason (the environment is NumPy, and the net is tiny).
+![cost and encoder length vs n](figures/step8_scaling.png)
+
+New code:
+- `paulis.actions(n, line=True)` and `CodeEnv(..., line=True)`: the neighbors-only gate set.
+- `search.prefix_K_direct`: annealing from the bit rules, since there is no lookup table
+  past n = 5. Checked against the table at n = 5, all gates and line gates, same seed:
+  identical traces (max difference 0). About 20–50 µs per evaluation.
+- `step8_scaling.prune`: drop gates from an encoder while K stays 0.
+- T_max = 24 for every n. On a line the shortest n = 5 encoder is 12 gates (BFS on the
+  n = 5 lookup table with neighbor CNOTs only; 10 with all gates). Padding the 5-qubit
+  code with untouched qubits keeps it perfect, so 12 is also an upper bound for n = 6, 7.
+
+**Check 8: pass.** Every code found has K = 0 and distance 3 by brute force (all 4ⁿ Pauli
+strings): 30 / 30 annealing, 9 / 9 RL, and 20 / 20 in a first annealing pass with T_max = 40.
+
+| n | annealing, 10 seeds: found, median evaluations | RL first discovery, 3 seeds | RL learned (greedy perfect from then on) | encoder gates, annealing pruned / RL |
+|---|---|---|---|---|
+| 5 | 10 / 10, 223,152 | 3 / 3, 584,453 | 3 / 3, 2.33 M | 16–20 / 13–14 |
+| 6 | 10 / 10, 502,296 | 3 / 3, 1,043,867 | 3 / 3, 2.58 M | 14–20 / 12–14 |
+| 7 | 10 / 10, 578,988 | 3 / 3, 1,104,432 | 3 / 3, 2.22 M | 14–18 / 13–15 |
+
+- **Past n = 5 the problem barely grows.** Of the 46 codes found at n = 6 and 7, 39 are
+  the 5-qubit code plus 1 or 2 spare qubits left in a fixed state (a stabilizer of
+  weight 1). The 13 found at n = 5 all have the 5-qubit code's weights. K only asks for
+  distance 3, and the cheapest way to get it is to ignore the extra qubits. All 6 RL
+  circuits at n = 6, 7 use only qubits 1–5. The other 7 are degenerate codes with
+  weight-2 stabilizers, e.g. the 5-qubit code plus a Bell pair (XX, ZZ on qubits 6, 7).
+  **No run found the Steane code** (weights 21 × wt 4 + 42 × wt 6); no found code has
+  its weights.
+- **RL learns at the same cost at every n**, about 2.2–2.6 M evaluations, because it
+  learns the same circuit. Annealing gets more expensive (2.6× from n = 5 to 7), so
+  RL-learned ÷ annealing falls from 10× to 5× to 3.8×. Three points on an easy problem:
+  not enough to call a crossover.
+- **RL circuits are shorter**: 12–15 gates against 14–20 for annealing after pruning.
+  RL pays a gate cost, so it learns a short circuit; annealing only scores the final K.
+  One RL circuit (n = 6, seed 2) has 12 gates, the n = 5 shortest.
+- **Annealing depends strongly on T_max.** In the first pass with T_max = 40, the medians
+  were 93,740 (n = 6) and 265,380 (n = 7), 2–5× cheaper than with T_max = 24: longer
+  sequences leave more room. That pass is in `data/step8_scout40_*` and is not in the
+  table, so that all methods share one T_max.
+
+What happened on the way: no check failed. I first ran annealing with T_max = 40 to
+learn encoder lengths, then saw that padding makes 12 an upper bound, and reran at 24.
+
+What it means: going past brute force is easy here, for a dull reason: the 5-qubit
+code fits inside every larger n, and K has no reason to prefer anything else. To make
+n = 7 hard, and to find Steane, the objective has to ask for more, e.g. a CSS
+structure (X-type and Z-type stabilizers only) or using every qubit. RL's cost stays
+flat because the circuit it learns does not change with n.
 
 ### Step 9 — Figures and write-up
 Not run yet.

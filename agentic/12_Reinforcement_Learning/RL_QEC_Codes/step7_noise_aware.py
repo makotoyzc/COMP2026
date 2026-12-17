@@ -1,6 +1,9 @@
 """Step 7: one noise-aware agent for every (eta, p).
 
     python step7_noise_aware.py N MODE MINUTES [log=1e-3]   # train + test, e.g. 4 A 5 log=1e-3
+    python step7_noise_aware.py N MODE MINUTES log=1e-6 seed=1 [xside=0.5]
+                                       # added 12/16: a seed, and a fraction of episodes drawn
+                                       # from X-heavy noise (eta <= 0.1); tag ends _s{seed}_m{min}
     python step7_noise_aware.py N plot TAG                  # test + plot a saved net
 
 The log reward is used because there is no perfect code at n = 4, so a K = 0 bonus
@@ -46,7 +49,7 @@ class Truth:
         return K.min(), np.unique(self.cls[is_best], axis=0), int(self.level[is_best].min())
 
 
-def run(n, mode, minutes, tag, opts):
+def run(n, mode, minutes, tag, opts, seed=0, xside=0.0):
     truth = Truth(n)
     combos = [(p, e) for p in TRAIN_P for e in TRAIN_ETA]
     Kstar = {c: truth.best(*c)[0] for c in combos}
@@ -55,12 +58,17 @@ def run(n, mode, minutes, tag, opts):
     B = 256
     env = CodeEnv(n, B, T_max, 0.05, 0.5, mode=mode, noise_aware=True, **opts)
 
+    xs = [i for i, c in enumerate(combos) if c[1] <= 0.1]   # X-heavy training noise
+
     def draw(env, rng):
         pick = rng.integers(len(combos), size=B)
+        if xside:                                             # oversample the X side
+            swap = rng.random(B) < xside
+            pick[swap] = rng.choice(xs, size=int(swap.sum()))
         env.set_noise([combos[i][0] for i in pick], [combos[i][1] for i in pick])
         env.target = np.array([Kstar[combos[i]] for i in pick])
 
-    net, log = agent.train(env, 100_000, seed=0, target=None, on_reset=draw,
+    net, log = agent.train(env, 10_000_000, seed=seed, target=None, on_reset=draw,
                            gamma=1.0 if mode == "A" else 0.99, log_every=50,
                            time_limit=60 * minutes, save_path=f"data/step7_{tag}.pt")
     np.savez(f"data/step7_{tag}_log.npz", **{k: v for k, v in log.items()
@@ -93,6 +101,9 @@ def test(n, mode, tag, net=None, T_max=None):
 
 
 def report(n, rows, tag):
+    import json
+    with open(f"data/step7_{tag}_test.json", "w") as f:      # the test table, for comparing runs
+        json.dump(rows, f, default=lambda o: o.item())   # numpy numbers -> plain
     ratio = lambda r: r["K"] / r["Kstar"] if r["Kstar"] > 0 else (1.0 if r["K"] == 0 else np.inf)
     seen = [r for r in rows if r["seen"]]
     unseen = [r for r in rows if not r["seen"]]
@@ -134,8 +145,9 @@ def report(n, rows, tag):
     axes[1].set_ylabel("code class: bad pairs\n(I,x) (I,z) (x,x) (x,z) (z,z)\ngrey = best")
     axes[1].set_xlabel("noise bias η = p_Z / (p_X + p_Y)")
     fig.tight_layout()
-    fig.savefig(f"figures/step7_noise_aware_n{n}.png", dpi=150)
-    print(f"wrote figures/step7_noise_aware_n{n}.png ({tag})")
+    name = f"figures/step7_{tag}.png" if "_s" in tag else f"figures/step7_noise_aware_n{n}.png"
+    fig.savefig(name, dpi=150)
+    print(f"wrote {name} ({tag})")
 
 
 if __name__ == "__main__":
@@ -147,7 +159,13 @@ if __name__ == "__main__":
     else:
         mode, minutes = sys.argv[2], float(sys.argv[3])
         names = {"bonus": "bonus", "log": "log_eps"}
-        opts = {names[k]: float(v) for k, v in (a.split("=") for a in sys.argv[4:])}
+        kv = dict(a.split("=") for a in sys.argv[4:])
+        seed, xside = kv.pop("seed", None), float(kv.pop("xside", 0))
+        opts = {names[k]: float(v) for k, v in kv.items()}
         tag = f"n{n}_{mode}" + "".join(f"_{k}{v:g}" for k, v in opts.items())
-        net, T_max = run(n, mode, minutes, tag, opts)
+        if xside:
+            tag += f"_x{xside:g}"
+        if seed is not None:                                  # new runs: own files per seed
+            tag += f"_s{seed}_m{minutes:g}"
+        net, T_max = run(n, mode, minutes, tag, opts, seed=int(seed or 0), xside=xside)
         report(n, test(n, mode, tag, net, T_max), tag)

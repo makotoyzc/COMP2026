@@ -21,11 +21,11 @@ import kl
 
 class CodeEnv:
     def __init__(self, n, B, T_max, p=0.05, eta=0.5, mode="A", c=1e-3, noise_aware=False,
-                 bonus=0.0, log_eps=None):
+                 bonus=0.0, log_eps=None, line=False):
         assert mode in ("A", "B")
         self.n, self.B, self.T_max, self.mode, self.c = n, B, T_max, mode, c
         self.noise_aware, self.bonus, self.log_eps = noise_aware, bonus, log_eps
-        self.gates = P.actions(n)
+        self.gates = P.actions(n, line)                    # line: Step 8, neighbors only
         self.n_actions = len(self.gates) + (1 if mode == "A" else 0)
         self.STOP = len(self.gates) if mode == "A" else None
         self.D, _ = kl.error_pairs(n, 0.05, 0.5)            # pair products (noise-free)

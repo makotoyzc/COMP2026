@@ -1,4 +1,5 @@
-"""Non-RL baselines on a lookup table of every code (n <= 5).
+"""Non-RL baselines on a lookup table of every code (n <= 5), or from the bit rules
+(prefix_K_direct, any n, slower; Step 8).
 
 Table: nxt[i, g] = index of the code that gate g turns code i into, built once from the
 bit rules and saved to data/next_n{n}.npy. K of every code comes from Step 3's bad pairs.
@@ -75,11 +76,20 @@ def anneal(nxt, Ktab, T_max, n_seeds, n_props, rng, T0=0.3, T1=1e-3, target=0.0)
     Returns, per seed, the number of evaluations until the first code with K <= target
     (np.inf if never), and the best energy over time.
     """
-    K0 = Ktab[0]
+    hit, trace, _ = anneal_fn(lambda seqs: Ktab[replay(nxt, seqs)], Ktab[0], nxt.shape[1],
+                              T_max, n_seeds, n_props, rng, T0, T1, target)
+    return hit, trace
+
+
+def anneal_fn(prefix_K, K0, n_gates, T_max, n_seeds, n_props, rng, T0=0.3, T1=1e-3,
+              target=0.0):
+    """The annealing loop. prefix_K(seqs (S, T)) -> K after each gate, (S, T).
+    Also returns each seed's best sequence, cut where its best K is first reached."""
     goal = (target * (1 + 1e-6) + 1e-12) / K0
-    seqs = rng.integers(nxt.shape[1], size=(n_seeds, T_max))
-    E = Ktab[replay(nxt, seqs)].min(1) / K0
-    best = E.copy()
+    seqs = rng.integers(n_gates, size=(n_seeds, T_max))
+    PK = prefix_K(seqs)
+    E = PK.min(1) / K0
+    best, best_seq = E.copy(), [s[:np.argmin(k) + 1] for s, k in zip(seqs, PK)]
     hit = np.full(n_seeds, np.inf)
     hit[E <= goal] = T_max
     trace = np.zeros((n_props, n_seeds))
@@ -87,11 +97,32 @@ def anneal(nxt, Ktab, T_max, n_seeds, n_props, rng, T0=0.3, T1=1e-3, target=0.0)
     rows = np.arange(n_seeds)
     for k, T in enumerate(temps):
         new = seqs.copy()
-        new[rows, rng.integers(T_max, size=n_seeds)] = rng.integers(nxt.shape[1], size=n_seeds)
-        E_new = Ktab[replay(nxt, new)].min(1) / K0
+        new[rows, rng.integers(T_max, size=n_seeds)] = rng.integers(n_gates, size=n_seeds)
+        PK = prefix_K(new)
+        E_new = PK.min(1) / K0
         accept = rng.random(n_seeds) < np.exp(-(E_new - E) / T)
         seqs[accept], E[accept] = new[accept], E_new[accept]
+        for i in np.nonzero(accept & (E < best))[0]:
+            best_seq[i] = new[i, :np.argmin(PK[i]) + 1]
         best = np.minimum(best, E)
         hit[(best <= goal) & np.isinf(hit)] = (k + 2) * T_max
         trace[k] = best
-    return hit, trace
+    return hit, trace, best_seq
+
+
+def prefix_K_direct(n, gates, D, w, start=None):
+    """prefix_K for any n, from the bit rules (no lookup table): Step 8, n = 6 and 7."""
+    start = P.canonical(P.start_code(n)) if start is None else start
+
+    def prefix_K(seqs):
+        S, T = seqs.shape
+        codes = np.repeat(start[None], S, 0)
+        out = np.zeros((S, T))
+        for t in range(T):
+            for g in np.unique(seqs[:, t]):
+                idx = seqs[:, t] == g
+                codes[idx] = P.apply_gate(codes[idx], gates[g])
+            codes = P.canonical(codes)
+            out[:, t] = kl.bad_pairs(codes, D).astype(float) @ w
+        return out
+    return prefix_K
