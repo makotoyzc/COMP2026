@@ -6,6 +6,7 @@ The model kept is the last epoch.
 
   python train.py --seed 0 --epochs 1          # timing run
   python train.py --seed 0 --epochs 40
+  python train.py --grid 5 --seed 0            # Step 10: the 5 x 5 grid (photos_G5.npz)
   python train.py --seed 0 --window 0.5 0.7   # Step 6b: a different held-out window
                                                 # (Delta in [lo, hi] dropped, the rest of
                                                 # the original window used for training)
@@ -31,15 +32,20 @@ ap.add_argument("--device", default="mps")
 ap.add_argument("--tag", default="")
 ap.add_argument("--window", type=float, nargs=2, default=None)
 ap.add_argument("--kl_every", type=int, default=1)    # exact KL is slow at N = 25
+ap.add_argument("--grid", type=int, default=0)        # Step 10: L x L grid instead of a chain
 args = ap.parse_args()
-tag = args.tag or f"N{args.N}_s{args.seed}"
+if args.grid:
+    from grid2d import Grid
+    args.N = args.grid ** 2
+name = f"G{args.grid}" if args.grid else f"N{args.N}"
+tag = args.tag or f"{name}_s{args.seed}"
 torch.manual_seed(args.seed)
 dev = torch.device(args.device)
 
-ph = np.load(f"data/photos_N{args.N}.npz")
-ex = np.load(f"data/exact_N{args.N}.npz")
+ph = np.load(f"data/photos_{name}.npz")
+ex = np.load(f"data/exact_{name}.npz")
 deltas, split = ph["deltas"], ph["split"]
-ch = Chain(args.N)
+ch = Grid(args.grid) if args.grid else Chain(args.N)
 occ = torch.tensor(ch.occ, dtype=torch.long)
 if args.window is not None:                            # Step 6b: move the held-out window
     lo, hi = args.window

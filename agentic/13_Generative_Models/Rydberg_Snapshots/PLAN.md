@@ -34,6 +34,7 @@ the model mean), and an update after each step with its plot (at the bottom).
 | 7 | Bigger chain (N = 25): where counting fails | model vs histogram | **pass** 12/6 |
 | 8 | Second condition or entanglement | model state √q vs exact entanglement | **done** 12/6 (entanglement) |
 | 9 | Figures and write-up | browser model = PyTorch | **done** 12/6: portfolio page |
+| 10 | 2D: the same model on a 5 × 5 square array | basis count, dense build, limits; scores vs exact | **done** 12/17–18: one seed, page `rydberg/2d/` |
 
 Today: Steps 0–5, and 6 if time is left. Stop at every check. Nothing is committed yet.
 Steps 0–3 done 12/4 (about 6 min of compute in total). Steps 4–5 and the first part of

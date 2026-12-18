@@ -261,6 +261,29 @@ any off-diagonal quantity.
 
 ---
 
+### `figures/step10_grid.png` — Step 10, a first step to 2D (12/17–18)
+
+The same model and pipeline on a 5 × 5 square array with a hard nearest-neighbor blockade
+(`grid2d.py`, `make_photos_2d.py`, `train.py --grid 5`, `check10_grid.py`, `check10_score.py`).
+55,447 allowed photos (known count; 196,418 for the 25-atom chain), so all scores are exact.
+The ordered phase is a checkerboard (13 atoms, corners included). On 5 × 5 the gap is smallest
+at Δ = 0 (0.288 Ω) and ⟨M²⟩ rises fastest near Δ = 0.1 (`data/step10_scan_G5.npz`), so the
+held-out window is Δ = 0.0–0.6 (same width as the chain's). One seed, 40 epochs, 985 s on MPS
+(two more seeds were stopped: three at once ran at 62 s/epoch).
+
+- **Checks:** basis 63 / 1,234 / 55,447 for L = 3, 4, 5 (brute force agrees for 3, 4); L = 3
+  levels equal an independent dense build; Δ = −20: p(all 0) = 0.985 (1 − 25(Ω/2Δ)² ≈ 0.984);
+  Δ = +20: p(checkerboard) = 0.992. Final validation loss 0.006 above the entropy floor.
+- **Trained Δ:** KL 0.0006 mean (worst 0.0056), F 0.9997 (worst 0.9972). Smoothed histogram
+  KL 0.187, F 0.917; histogram/model KL median 411 (102–826). Exact probability on photos never
+  seen in training: up to 0.506 (Δ = −0.1).
+- **Window (no photos):** KL 0.026 mean, worst 0.060 at Δ = 0.2; F 0.986 mean, worst 0.965.
+  Better than the 25-atom chain (worst KL 0.10, F 0.95), likely because the odd array's corners
+  pick one checkerboard and the order grows without a closing gap.
+- **Past the training range (Δ = 4.2–5):** KL ≤ 0.0015, F ≥ 0.9992, unlike the chain.
+- **Energy from √q:** within 0.45 % (trained and window). Leak onto blockade-breaking photos
+  ≤ 1.1e−4.
+
 ## Caveats (what this does not show)
 
 - **Clean photos.** They are drawn from the exact p. A real experiment adds detection
