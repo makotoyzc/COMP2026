@@ -1,0 +1,22 @@
+Energy relative to the C20 cage / the C60 Ih cage (eV per cluster)
+structure            our TB  GFN2-xTB      PBE   xTB relaxed to   TB gap  xTB gap
+C20 ring              +2.10     +0.37    -0.12   ring      0.09 A   0.61   1.05
+C20 bowl              -1.16     -0.24    -0.33   bowl      0.11 A   1.81   2.25
+C20 cage              +0.00     +0.00    +0.00   cage      0.04 A   0.43   0.45
+C60 Ih                +0.00     +0.00    +0.00   cage      0.03 A   1.61   1.75
+C60 Stone-Wales       +1.41     +1.61    +1.59   cage      0.03 A   0.89   0.95
+C60 GA seed 3         +2.13     +2.41    +2.37   cage      0.03 A   0.86   1.00
+C60 GA seed 2        +21.58    +28.12     +nan   bowl      0.45 A   0.36   0.02
+C60 best anneal      +22.96    +28.66     +nan   bowl      0.11 A   0.42   0.01
+C60 best random      +45.61    +50.09     +nan   sp3       0.53 A   0.40   0.05
+PBE: C20 relaxed in PBE/def2-SVP, energies in def2-TZVP; C60 PBE/def2-SVP single points at the TB geometries.
+The small basis flips C20: PBE/def2-SVP gives ring +0.84, bowl +0.26 eV (cage lowest).
+
+C20 with five DFT functionals (def2-TZVP, at the PBE geometries), eV relative to the cage
+              LDA      PBE   r2SCAN    B3LYP     PBE0
+C20 ring    +3.25    -0.12    -0.03    -2.33    +1.09
+C20 bowl    +1.13    -0.33    -0.49    -1.70    -0.08
+C20 cage    +0.00    +0.00    +0.00    +0.00    +0.00
+
+C60 bond lengths 6:6 / 6:5 (A): TB 1.396 / 1.458,  GFN2-xTB 1.388 / 1.441,  gas-phase diffraction 1.401 / 1.458
+Cost of one energy + forces for C60 (2 threads): TB 5.6 ms, GFN2-xTB 45 ms;  PBE/def2-SVP energy alone 77 s on 18 threads

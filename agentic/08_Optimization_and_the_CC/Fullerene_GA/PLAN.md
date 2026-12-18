@@ -14,6 +14,7 @@ Results and numbers for each step are in [RESULTS.md](RESULTS.md).
 | 6 | Genetic algorithm on C₆₀ (and C₂₀) | **done for C₆₀**: 3 of 5 ecologies found it (seeds 1, 4, 5); C₂₀ mutation test not run |
 | 7 | Compare the three searches at equal cost | **done**: level up to ~10⁵ calls, then only the GA finds C₆₀ |
 | 8 | Portfolio writeup | **done** 2026-12-16: live at makotoyzc.github.io/fullerene/; `export_web.py` writes its data |
+| 9 | How good is the energy model, and what would help | **done** 2026-12-17: good near C₆₀, ~12 % low on cage defects, too kind to open structures; C₂₀ has no settled answer; Fermi smearing not needed (0 failures; kT = 0.3 eV gains 0.026 eV/atom) |
 
 ## The idea in one paragraph
 
@@ -206,6 +207,33 @@ Success fraction against number of energy+force calls, for all three methods.
 The GA's best cluster per generation as it folds into a cage (viewer + GIF); the
 comparison plot; ring statistics.
 
+### Step 9: how good is the energy model, and what would help (done 2026-12-17)
+
+Every search above trusts one model, the 1992 tight binding. This step asks how far to
+trust it, with four tests that each cost minutes:
+
+- **(a) Near C₆₀** (`model_vibrations.py`, `model_levels.py`): the 174 vibrations from the
+  Hessian, labeled by icosahedral symmetry, against the 14 measured IR and Raman lines; the
+  electron levels and their symmetry labels; the two bond lengths against electron
+  diffraction.
+- **(b) Energy order of isomers** (`model_isomers.py`, `model_xtb.py`, `model_dft.py`): nine
+  structures (C₂₀ ring, bowl, cage; C₆₀ Ih, its Stone–Wales isomer, and the end states of
+  the searches), each relaxed in our model, then compared with two better methods.
+  *GFN2-xTB* is a modern tight binding (charge self-consistent, fitted to thousands of
+  molecules; `tblite` in the `dft7324` env), relaxed from our geometries. *DFT* (density
+  functional theory, PySCF): C₂₀ relaxed in PBE/def2-SVP, then single points in def2-TZVP
+  with five functionals; C₆₀ single points in PBE/def2-SVP at our geometries.
+- **(c) Electronic temperature** (`model_smearing.py`): 360 random C₆₀ starts relaxed at
+  kT = 0, 0.1 and 0.3 eV (then finished at kT = 0), to see whether Fermi smearing, the fix
+  named under Open items, helps the search.
+- **(d) Exports** for the page: `export_web.py` writes `model_vibrations.json`,
+  `model_levels.json`, `model_isomers.json`, `model_smearing.json`.
+
+Gate 9: every number in RESULTS.md Step 9 comes from a saved file, and each comparison
+says which method and basis it used. **Passed.** Two runs were cut for time: DFT single
+points on the three open C₆₀ structures (the SCF did not converge in ~5 min each, plain or
+smeared); GFN2-xTB covers them.
+
 ## Files
 
 | File | What it does | Run |
@@ -222,8 +250,16 @@ comparison plot; ring statistics.
 | `anneal.py`, `step5_anneal.py` | Step 5: `run 20` → `step5_C20.npz` (2 min); `run 60 10000 30000 100000` → `step5_C60.npz` (13.5 min); `plot` → `step5_anneal.png`, `.gif`, `viewer_step5.html` | see left |
 | `ga.py`, `step6_ga.py`, `step6_plots.py` | Step 6, `ga_runs/`, `step6_*`, `viewer_step6_*.html` | 2–15 min per C₆₀ ecology (seeds 1–5 took 124–908 s) |
 | `step7_compare.py` | Step 7 comparison plot (reads `step5_C60.npz`) | seconds |
+| `model_vibrations.py`, `model_levels.py` | Step 9a: C₆₀ vibrations vs experiment, `model_vibrations.png`; electron levels by symmetry | 10 s, 1 s |
+| `model_isomers.py` | Step 9b: the nine test structures relaxed in TB → `model_isomers.npz` | 5 s |
+| `model_xtb.py` | Step 9b: the nine in GFN2-xTB, and the TB / xTB / DFT table (`table` prints it only) → `model_xtb.json` | 17 s |
+| `model_dft.py` | Step 9b: `c20` relax (4 min), `c60` single points (~2 min each for cages), `c20xc` five functionals (8 min) → `model_dft.json` | see left |
+| `model_smearing.py` | Step 9c: random C₆₀ starts at kT = 0, 0.1, 0.3 eV → `model_smearing.npz` | 6.6 min |
 
-Python: `~/anaconda3/bin/python3`, run from this folder. Everything parallel runs as 18
+Python: `~/anaconda3/bin/python3`, run from this folder. Two Step 9 checks need other
+codes and run in the `dft7324` conda env (`~/anaconda3/envs/dft7324/bin/python3`):
+`model_xtb.py` (tblite) and `model_dft.py` (PySCF, ASE). They check the model; the
+searches themselves still use numpy and scipy only. Everything parallel runs as 18
 single-threaded processes (6 performance + 12 efficiency cores). The GPU is not used: numpy
 has no GPU path, and Apple's GPU has no float64 eigensolver.
 

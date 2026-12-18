@@ -1,0 +1,15 @@
+C20 ring           E_b = -5.9730 eV/atom   ring      
+C20 bowl           E_b = -6.1361 eV/atom   bowl      5-rings 1 6-rings 5
+C20 cage           E_b = -6.0782 eV/atom   cage      5-rings 12
+C60 Ih             E_b = -6.8575 eV/atom   cage      5-rings 12 6-rings 20
+C60 Stone-Wales    E_b = -6.8340 eV/atom   cage      5-rings 12 6-rings 20
+C60 GA seed 3      E_b = -6.8220 eV/atom   cage      5-rings 12 6-rings 20
+C60 GA seed 2      E_b = -6.4978 eV/atom   flat      5-rings 6 6-rings 8 7-rings 7
+C60 best anneal    E_b = -6.4748 eV/atom   bowl      5-rings 6 6-rings 13 7-rings 3
+C60 best random    E_b = -6.0973 eV/atom   bowl      5-rings 3 6-rings 4
+  C60 Ih             +0.0000 eV/atom above Ih = +0.00 eV
+  C60 Stone-Wales    +0.0235 eV/atom above Ih = +1.41 eV
+  C60 GA seed 3      +0.0355 eV/atom above Ih = +2.13 eV
+  C60 GA seed 2      +0.3597 eV/atom above Ih = +21.58 eV
+  C60 best anneal    +0.3827 eV/atom above Ih = +22.96 eV
+  C60 best random    +0.7602 eV/atom above Ih = +45.61 eV

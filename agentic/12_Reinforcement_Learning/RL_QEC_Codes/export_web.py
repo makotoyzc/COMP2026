@@ -659,6 +659,48 @@ def export_scaling():
     })
 
 
+# ---- 9. the trained n = 5 agent, for the live policy figure ---------------------
+
+def export_policy():
+    """data/step5_n5_c_A_bonus1_s0.pt -> web/policy_n5.json: the network's weights (float32,
+    base64, little-endian) and one greedy game with its logits, so the page can check its own
+    forward pass against PyTorch."""
+    import base64
+    import torch
+    import agent
+    from env import CodeEnv
+    tag, n, eta, T_max = "n5_c_A_bonus1_s0", 5, 0.5, 20
+    env = CodeEnv(n, 1, T_max, P_ERR, eta, mode="A", bonus=1.0)
+    sd = torch.load(f"data/step5_{tag}.pt", map_location="cpu")
+    net = agent.Net(env.reset().shape[1], env.n_actions)
+    net.load_state_dict(sd)
+    net.eval()
+    layers = []
+    for name in ("body.0", "body.2", "pi", "v"):
+        W = sd[f"{name}.weight"].numpy().astype("<f4")
+        b = sd[f"{name}.bias"].numpy().astype("<f4")
+        layers.append({"name": name, "shape": list(W.shape),
+                       "W": base64.b64encode(W.tobytes()).decode(),
+                       "b": base64.b64encode(b.tobytes()).decode()})
+    gates = P.actions(n)
+    labels = [f"{g[0]}{g[1] + 1}" if g[0] != "CNOT" else f"CNOT{g[1] + 1}{g[2] + 1}" for g in gates] + ["STOP"]
+    obs = env.reset()
+    steps = []
+    with torch.no_grad():
+        while not env.done.all():
+            logits, v = net(torch.as_tensor(obs))
+            a = int(logits.argmax(-1)[0])
+            steps.append({"obs": "".join(str(int(x)) for x in obs[0][:-1]), "steps_left": float(obs[0][-1]),
+                          "logits": rlist(logits[0].numpy(), 6), "value": rsig(float(v[0]), 6), "action": labels[a],
+                          "K_before": rsig(float(env.K[0]), 6)})
+            obs, _, _ = env.step(np.array([a]))
+    write_json("policy_n5.json", {
+        "source": f"data/step5_{tag}.pt", "n": n, "T_max": T_max, "p": P_ERR, "eta": eta,
+        "obs": "canonical code bits, row by row (x bits then z bits), then steps left / T_max",
+        "actions": labels, "layers": layers, "greedy": steps, "final_K": rsig(float(env.K[0]), 6),
+    })
+
+
 def main():
     os.chdir(ROOT)
     export_answer_key()
@@ -669,6 +711,7 @@ def main():
     export_noise_aware_long()
     export_cost()
     export_scaling()
+    export_policy()
 
 
 if __name__ == "__main__":

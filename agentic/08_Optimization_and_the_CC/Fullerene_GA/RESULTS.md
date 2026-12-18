@@ -345,7 +345,7 @@ energy so far against calls spent (GA: one line per ecology).
 | genetic algorithm | 5 ecologies | 6.75 million | 3 | 0 |
 
 - **Up to about 100,000 calls the three are close.** At that cost, the GA ecologies are
-  0.27–0.78 eV/atom above C₆₀, single long anneals 0.38–0.76, and multistart's best 0.76.
+  0.27–0.78 eV/atom above C₆₀, single long anneals 0.38–0.76, and multistart's best 0.79 (it reaches 0.76 only after 236,000 calls).
 - **After that only the GA keeps going down.** Each ecology passed the best of all 54
   anneals at between 86,000 and 1.6 million calls (median 456,000).
 - **At the budget of the 18 longest anneals together (1.8 million calls)**, 3 of 5 GA
@@ -358,12 +358,174 @@ energy so far against calls spent (GA: one line per ecology).
 This is Deaven & Ho's point, reproduced at equal cost: plain relaxation and annealing stall
 in open or chain-rich structures, and cut-and-splice crossover is what closes the cage.
 
-## Not yet done (as of 2026-12-16)
+## Step 9: how good is the energy model? (2026-12-17)
+
+Every search above trusts the 1992 tight-binding model. Here I test it four ways: near
+C₆₀ (vibrations, levels, bond lengths), on the energy order of nine isomers against two
+better methods, and with an electronic temperature in the search itself.
+
+### A. Near C₆₀ the model is good (`model_vibrations.py`, `model_levels.py`)
+
+![C60 vibrations against experiment](model_vibrations.png)
+
+- **Symmetry is right.** The Hessian gives 174 vibrations in 46 distinct frequencies, with
+  exactly the icosahedral labels group theory predicts: 2Ag 3T1g 4T2g 6Gg 8Hg 1Au 4T1u
+  5T2u 6Gu 7Hu.
+- **Frequencies are within 6 % on average.** Of the 14 modes you can measure (4 IR, 10
+  Raman), the mean error is 5.7 %. The errors have a pattern: the four highest modes, the
+  C=C bond stretches at 1430–1580 cm⁻¹, come out 5–10 % too stiff (Ag(2): 1607 vs 1470);
+  the two lowest, where the whole cage squashes, 10–13 % too soft (Hg(1): 237 vs 273).
+  The eight in between are within 8 %, six of them within 4 %.
+
+| mode | TB (cm⁻¹) | experiment | error |
+|---|---|---|---|
+| Hg(1) | 237 | 273 | −13.2 % |
+| Hg(2) | 393 | 437 | −10.1 % |
+| T1u(1) | 486 | 527 | −7.8 % |
+| Ag(1) | 508 | 496 | +2.3 % |
+| T1u(2) | 600 | 576 | +4.2 % |
+| Hg(3) | 691 | 710 | −2.6 % |
+| Hg(4) | 784 | 774 | +1.3 % |
+| Hg(5) | 1133 | 1099 | +3.1 % |
+| T1u(3) | 1199 | 1183 | +1.3 % |
+| Hg(6) | 1271 | 1250 | +1.7 % |
+| Hg(7) | 1536 | 1428 | +7.6 % |
+| T1u(4) | 1570 | 1429 | +9.9 % |
+| Ag(2) | 1607 | 1470 | +9.3 % |
+| Hg(8) | 1651 | 1575 | +4.8 % |
+
+  Experiment: IR from Krätschmer et al. (1990) and Bethune et al. (1991), Raman from
+  Bethune et al. (1991).
+- **Bond lengths are within 0.005 Å.** TB gives 1.396 Å (bonds between two hexagons) and
+  1.458 Å (pentagon edges); gas-phase electron diffraction gives 1.401 and 1.458 Å.
+  GFN2-xTB does worse here: 1.388 and 1.441 Å.
+- **The levels come in the right order.** The highest filled level is five-fold (h_u), the
+  lowest empty one three-fold (t_1u), then t_1g, as in Hückel theory and experiment. The
+  gap is 1.615 eV. The orbitals next to the gap are 95–98 % p orbitals pointing along the
+  radius: the π electrons of the cage.
+
+### B. Isomer energies: three models side by side (`model_isomers.py`, `model_xtb.py`, `model_dft.py`)
+
+Energy of each structure relative to the C₂₀ cage or the C₆₀ Ih cage, in eV per cluster.
+Each method's own relaxed structure, except where noted.
+
+| structure | our TB | GFN2-xTB | PBE (DFT) |
+|---|---|---|---|
+| C₂₀ ring | +2.10 | +0.37 | −0.12 |
+| C₂₀ bowl | **−1.16** | **−0.24** | **−0.33** |
+| C₂₀ cage | 0 | 0 | 0 |
+| C₆₀ Ih | **0** | **0** | **0** |
+| C₆₀ Stone–Wales (one bond turned 90°) | +1.41 | +1.61 | +1.59 |
+| C₆₀ GA seed 3 (cage, 3 fused pentagon pairs) | +2.13 | +2.41 | +2.37 |
+| C₆₀ GA seed 2 (open sheet, 20 edge atoms) | +21.6 | +28.1 | — |
+| C₆₀ best anneal (open bowl, 18 edge atoms) | +23.0 | +28.7 | — |
+| C₆₀ best random relaxation | +45.6 | +50.1 | — |
+
+PBE: C₂₀ relaxed in PBE/def2-SVP, energies in the larger def2-TZVP basis. C₆₀: PBE/def2-SVP
+single points at the TB geometries. DFT on the three open C₆₀ structures was stopped: the
+self-consistent field for the first one (GA seed 2) had not converged after 6 min even with
+smearing (model_dft_log.txt), so all three were skipped.
+
+- **C₆₀ is the lowest structure in all three models**, and the cages come in the same
+  order. So the target of the search does not depend on the model.
+- **On the defective cages, TB is 11–12 % low.** GFN2-xTB and PBE agree with each other
+  to 0.04 eV, and both put the Stone–Wales defect about 0.2 eV higher than TB and the
+  fused-pentagon cage about 0.25 eV higher. The GA's end game (removing the last fused pentagon
+  pairs) is therefore a little flatter in our model than in a better one.
+- **On open structures, TB is 4.5–6.5 eV too kind.** The two open sheets, with 20 and 18
+  two-bonded edge atoms, come out about 0.3 eV per edge atom too cheap (6.5 eV / 20 and
+  5.7 eV / 18). In a better model the traps the searches fell into sit even higher above
+  C₆₀, so C₆₀ stands out more.
+- **GFN2-xTB keeps the structures.** From our geometries it moved the cages by 0.03–0.04 Å
+  and the open ones by 0.1–0.5 Å; bonding stayed the same except in the random cluster,
+  which gained a 3-ring, a 4-ring and one pentagon.
+
+### C. C₂₀ has no settled answer, even in DFT
+
+C₂₀ at the PBE geometries, def2-TZVP basis, eV relative to the cage:
+
+| | LDA | PBE | r2SCAN | B3LYP | PBE0 | our TB | GFN2-xTB |
+|---|---|---|---|---|---|---|---|
+| ring | +3.25 | −0.12 | −0.03 | **−2.33** | +1.09 | +2.10 | +0.37 |
+| bowl | +1.13 | **−0.33** | **−0.49** | −1.70 | **−0.08** | **−1.16** | **−0.24** |
+| cage | **0** | 0 | 0 | 0 | 0 | 0 | 0 |
+
+- **Each of the three structures wins with some functional.** LDA picks the cage, PBE,
+  r2SCAN and PBE0 the bowl, B3LYP the ring. The spread is over 5 eV. The literature reports
+  the same split: B3LYP favors the ring while PBE0 and the most careful calculations
+  (CCSD(T), diffusion Monte Carlo) mostly favor the bowl, and even those have disagreed.
+  Sources: An et al., [UNL Chemistry faculty series](https://digitalcommons.unl.edu/chemzeng/20)
+  (B3LYP ring, PBE1PBE = PBE0 bowl, CCSD(T) bowl); Grossman, Mitas and Raghavachari,
+  [arXiv:chem-ph/9409001](https://arxiv.org/abs/chem-ph/9409001) (diffusion Monte Carlo).
+- **The basis matters as much as the functional.** In the small def2-SVP basis, PBE puts the
+  cage lowest (ring +0.84, bowl +0.26 eV); in def2-TZVP the bowl wins. A small basis favors
+  the compact cage.
+- **Our TB agrees with the majority on the order (bowl first), not on the size.** It puts
+  the ring 3.3 eV above the bowl. The other methods give 0.2–1.2 eV, except LDA (2.1 eV) and
+  B3LYP (ring 0.6 eV below the bowl).
+- **A likely reason for Step 5** (not tested here): annealing kept ending in the ring
+  although our model makes it 3.3 eV more expensive than the bowl. A ring is floppy, so it
+  wins on entropy while the cluster is hot, and slow cooling does not undo that.
+- **What I checked, and what I did not.** All 15 runs converged as closed-shell solutions
+  without smearing. A stability test (could an open-shell solution lie lower?) on the two
+  hybrid outliers was stopped after 10 min, so the B3LYP and PBE0 numbers rest on matching
+  the published split, not on that test.
+
+### D. Cost
+
+One energy + forces call on C₆₀ (2 threads): our TB 5.6 ms, GFN2-xTB 45 ms (8×). One PBE/
+def2-SVP energy without forces: 77 s on 18 threads. The GA's 386,000 calls for seed 1 would
+take 36 min in TB (at 5.6 ms per call), about 5 h in GFN2-xTB, and about a year of energies alone
+in DFT on 18 threads. That is why the search has to run in a cheap model.
+
+### E. An electronic temperature does not fix the search (`model_smearing.py`, 397 s on 18 cores)
+
+With whole-number occupations (kT = 0) the energy has a kink wherever the HOMO–LUMO gap
+closes, and the forces there are not quite its slope. Open, chain-heavy clusters often
+have no gap: **47 % of the random C₆₀ starts had a gap under 0.05 eV.** Fermi–Dirac
+occupations at kT > 0 smooth the kink, and the forces are exact everywhere (they match
+finite differences to 3e−8 eV/Å). Test: the same 360 random starts relaxed at kT = 0, 0.1
+and 0.3 eV, each run at kT > 0 then finished at kT = 0, so every final energy is the plain
+model's.
+
+| kT (eV) | median above C₆₀ (eV/atom) | best above C₆₀ | line-search failures | calls (median) |
+|---|---|---|---|---|
+| 0 | +0.960 | +0.771 | 0 of 360 | 799 |
+| 0.1 | +0.957 | +0.752 | 0 of 360 | 998 |
+| 0.3 | +0.935 | +0.719 | 0 of 360 | 1032 |
+
+- **The kink never caused a failure.** L-BFGS never stopped on a failed line search, even
+  at kT = 0 with half the starts gapless. The worry under Open items did not happen.
+- **kT = 0.1 eV changes nothing** (lower than the same start at kT = 0 in 185 runs, higher
+  in 170; sign test p = 0.46).
+- **kT = 0.3 eV helps a little.** It ends lower in 227 of 360 runs (p = 8e−7), by 0.026
+  eV/atom at the median, with fewer runs broken into fragments (45 vs 66). It costs 29 %
+  more calls. The gain is small next to the 0.72–0.96 eV/atom still left to C₆₀, so
+  smearing is not what the search needs; crossover is (Step 7).
+
+### What this means for the project
+
+- **The searches found the right target.** C₆₀ Ih is the lowest structure in all three
+  models, and the cages come in the same order. The GA's success does not depend on a flaw
+  of the 1992 model.
+- **The model is too soft in two places**: cage defects (11–12 % low) and dangling edges
+  (about 0.3 eV per edge atom). Both make wrong structures look better than they are, so a
+  better model would make C₆₀ easier to pick out, not harder.
+- **What would help, cheapest first:** (1) re-rank the final few candidates of each search
+  in GFN2-xTB (17 s for all nine here); (2) if the search itself needs a better model,
+  GFN2-xTB costs 8× more per call, so one GA ecology would take hours instead of minutes;
+  (3) Fermi smearing is not needed. For C₂₀, no affordable method settles the order, so the
+  C₂₀ results above should be read as "what this model says".
+
+## Not yet done (as of 2026-12-17)
 
 - D&H's C₂₀ test (mutation rate μ = 0 vs 0.05) has not been run.
 - Step 8 is done: the page is live at https://makotoyzc.github.io/fullerene/ (2026-12-16).
+  The Step 9 results are exported (`web/model_*.json`) but not yet on the page.
+- DFT on the three open C₆₀ structures, and a stability test of the hybrid C₂₀ runs, were
+  stopped for time (Step 9).
 
 ## Open items
 
-- Forces assume an open HOMO-LUMO gap. Watch for line-search failures in Steps 5–6;
-  the fix would be Fermi smearing.
+- ~~Forces assume an open HOMO-LUMO gap; the fix would be Fermi smearing.~~ Tested in
+  Step 9E: no line-search failures even at kT = 0, and smearing gains little.

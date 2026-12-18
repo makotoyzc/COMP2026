@@ -151,12 +151,34 @@ def levels(R):
     return eps, eps[n] - eps[n - 1]
 
 
-def energy(R):
+def occupations(eps, n_el, kT):
+    """Fermi-Dirac occupations (0 to 2 per level) for n_el electrons at electronic temperature
+    kT (eV), and the band free energy sum f e - kT S (Mermin). kT = 0: the lowest n_el/2
+    levels hold 2 each, as in the paper."""
+    if kT <= 0:
+        f = np.zeros_like(eps)
+        f[:n_el // 2] = 2.0
+        return f, (f * eps).sum()
+    lo, hi = eps.min() - 10 * kT - 1, eps.max() + 10 * kT + 1
+    occ = lambda mu: 2.0 / (1.0 + np.exp(np.clip((eps - mu) / kT, -700, 700)))
+    for _ in range(200):                              # bisection for the chemical potential
+        mu = 0.5 * (lo + hi)
+        if occ(mu).sum() > n_el:
+            hi = mu
+        else:
+            lo = mu
+    f = occ(0.5 * (lo + hi))
+    h = np.clip(f / 2, 1e-300, 1 - 1e-16)
+    S = -2 * (h * np.log(h) + (1 - h) * np.log(np.clip(1 - h, 1e-300, None))).sum()
+    return f, (f * eps).sum() - kT * S
+
+
+def energy(R, kT=0.0):
     """Total energy (eV) of the cluster with positions R, shape (N, 3)."""
     R = np.asarray(R, float)
     N = len(R)
     eps = np.linalg.eigvalsh(hamiltonian(R))
-    E_band = 2 * eps[:2 * N].sum()               # 4N electrons fill the lowest 2N levels
+    E_band = occupations(eps, 4 * N, kT)[1]      # 4N electrons; kT = 0 fills the lowest 2N levels
     i, j, _, r = pairs(R)
     ph = phi_r(r)[0]
     x = np.bincount(i, ph, N) + np.bincount(j, ph, N)
@@ -183,7 +205,7 @@ def sk_grad(u):
     return dB
 
 
-def energy_forces(R):
+def energy_forces(R, kT=0.0):
     """Total energy (eV) and forces F = -dE/dR (eV/A), shape (N, 3).
 
     Band part by Hellmann-Feynman: dE_band = 2 Tr(rho dH), rho = sum_occ |psi><psi|.
@@ -191,7 +213,9 @@ def energy_forces(R):
     dE_band/dd = 4 sum_ab G_ab dX_ab/dd with G = rho[i, :, j, :].
     dX/dd = s(r) dB/du . (1 - u u)/r + B s'(r) u.
     Repulsive part: dE_rep/dd = [f'(x_i) + f'(x_j)] phi'(r) u.
-    Valid while the HOMO-LUMO gap is open (integer occupations)."""
+    With kT = 0 this is exact while the HOMO-LUMO gap is open (integer occupations). With
+    kT > 0 (Fermi-Dirac occupations) E is the Mermin free energy and F = -dE/dR exactly,
+    gap or no gap (Step 9c)."""
     R = np.asarray(R, float)
     N = len(R)
     i, j, d, r = pairs(R)
@@ -199,7 +223,9 @@ def energy_forces(R):
     B = sk_blocks(u)
     s, ds = s_r(r)
     eps, psi = np.linalg.eigh(assemble(N, i, j, B * s[:, None, None]))
-    occ = psi[:, :2 * N]
+    f, E_band = occupations(eps, 4 * N, kT)
+    keep = f > 1e-14                                            # kT = 0: the lowest 2N levels
+    occ = psi[:, keep] * np.sqrt(f[keep] / 2)
     G = (occ @ occ.T).reshape(N, 4, N, 4)[i, :, j, :]           # (P, 4, 4)
     W = np.einsum("pab,pkab->pk", G, sk_grad(u))
     GB = np.einsum("pab,pab->p", G, B)
@@ -214,7 +240,7 @@ def energy_forces(R):
     F = np.zeros((N, 3))                    # d = R_j - R_i: dE/dR_i = -dE/dd
     np.add.at(F, i, dEdd)
     np.add.at(F, j, -dEdd)
-    return 2 * eps[:2 * N].sum() + fx.sum(), F
+    return E_band + fx.sum(), F
 
 
 # ---------------------------------------------------------------------------

@@ -903,6 +903,23 @@ What it means: the agent can discover the 5-qubit code and its shortest encoder 
 scratch. But the reward had to be designed around the problem's scale. That is the
 same lesson the review lists as an open problem.
 
+**Check 5b, forced detours (12/17, `check8_detour.py`, 1 s).** Does the trained agent recover
+from a move it did not choose? Force the first move (each of the 30 gates) or the first two
+(all 900 pairs), then let the network play greedily to T_max = 20.
+
+| Seed | 1 forced move → K = 0 | of the 8 that change the code | 2 forced moves → K = 0 |
+|---|---|---|---|
+| 0 | 25/30 | 3/8 (its own H5, CNOT12, CNOT13) | 623/900 (69.2 %) |
+| 1 | 24/30 | 2/8 | 581/900 (64.6 %) |
+| 2 | 25/30 | 3/8 | 623/900 (69.2 %) |
+
+The 22 moves that leave the start code unchanged (S anywhere, H1, CNOTs between |0⟩ qubits)
+never hurt. After the others the greedy agent usually repeats one CNOT until it runs out.
+Sampling its moves instead (200 games per code-changing move) does not help: seed 0 gets
+H2 0 %, H3 0 %, H4 0 %, CNOT14 7 %, CNOT15 0 %. Each seed memorized its own route; the
+reward never asked for more. The page's live Figure 6 runs seed 0's network in the browser
+(export_web.export_policy → web/policy_n5.json; logits match PyTorch to 5e−5).
+
 ### Step 6 — RL vs search
 Run 2026-11-24, `python step6_compare.py 3` (2 s) and `python step6_compare.py 5` (25 s);
 the learned curves come from the Step 5 runs. One gate applied = one evaluation for
@@ -1014,7 +1031,7 @@ switched, but in the wrong place); 4. below.
 on the 29 values of η at p = 0.05: every seed finds the exact best code at every η, with
 a median of 651 to 7,378 evaluations, 76,160 for all 29. One trained policy: 79–90 M
 evaluations of training, then at most 14 evaluations per noise model, right at 24 of the 29. Training
-pays off only after about 30,000 noise models, and even then it is wrong on the X side.
+pays off only after about 33,000 noise models (cost.json: 33,152), and even then it is wrong on the X side.
 
 What it means: at n = 4, "one network replaces many searches" does not hold. The space
 is small (11,475 codes), so annealing is cheap, and the agent learns one robust code

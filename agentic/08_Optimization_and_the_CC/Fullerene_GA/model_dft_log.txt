@@ -1,0 +1,45 @@
+C20 ring: E = -20682.3334 eV after 8 steps (TB geometry -20682.2736), gap 0.70 eV, 146 s
+C20 bowl: E = -20682.9176 eV after 14 steps (TB geometry -20682.7453), gap 2.17 eV, 224 s
+C20 cage: E = -20683.1741 eV after 7 steps (TB geometry -20682.9438), gap 0.74 eV, 152 s
+~/anaconda3/envs/dft7324/bin/python3 model_dft.py c20  2327.02s user 140.83s system 1095% cpu 3:45.24 total
+C60 Ih: E = -62095.5836 eV, gap 1.72 eV, converged True, 77 s
+C60 Stone-Wales: E = -62093.9914 eV, gap 0.91 eV, converged True, 113 s
+C60 GA seed 3: E = -62093.2153 eV, gap 0.97 eV, converged True, 104 s
+~/anaconda3/envs/dft7324/bin/python3 model_dft.py c60  4752.22s user 135.25s system 1282% cpu 6:20.98 total
+--- 12/17 rerun with Fermi smearing for TB gap < 0.5 eV
+Traceback (most recent call last):
+  File "Fullerene_GA/model_dft.py", line 138, in <module>
+    main()
+  File "Fullerene_GA/model_dft.py", line 116, in main
+    out, _ = scf(R[n], smear=tb.levels(R[n])[1] < 0.5)    # TB gap < 0.5 eV: the open structures
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "Fullerene_GA/model_dft.py", line 52, in scf
+    mf = smearing.smearing(mf, sigma=SIGMA, method="fermi")
+         ^^^^^^^^^^^^^^^^^
+AttributeError: 'function' object has no attribute 'smearing'
+~/anaconda3/envs/dft7324/bin/python3 model_dft.py c60  0.33s user 0.09s system 103% cpu 0.403 total
+EXIT 1
+Stopped 12/17 after 6 min on GA seed 2 with smearing (not converged); open structures skipped in DFT.
+--- 12/17 c20xc
+C20 ring|LDA/def2-TZVP at PBE geometry: E = -20327.8124 eV, gap 0.67, 13 s
+C20 bowl|LDA/def2-TZVP at PBE geometry: E = -20328.9464 eV, gap 2.16, 16 s
+C20 cage|LDA/def2-TZVP at PBE geometry: E = -20329.2284 eV, gap 0.72, 18 s
+C20 ring|PBE/def2-TZVP at PBE geometry: E = -20704.2342 eV, gap 0.70, 16 s
+C20 bowl|PBE/def2-TZVP at PBE geometry: E = -20704.4478 eV, gap 2.11, 19 s
+C20 cage|PBE/def2-TZVP at PBE geometry: E = -20704.1139 eV, gap 0.74, 23 s
+C20 ring|r2SCAN/def2-TZVP at PBE geometry: E = -20717.1684 eV, gap 0.78, 35 s
+C20 bowl|r2SCAN/def2-TZVP at PBE geometry: E = -20717.6289 eV, gap 2.27, 35 s
+C20 cage|r2SCAN/def2-TZVP at PBE geometry: E = -20717.1369 eV, gap 0.84, 42 s
+C20 ring|B3LYP/def2-TZVP at PBE geometry: E = -20728.8348 eV, gap 1.68, 19 s
+C20 bowl|B3LYP/def2-TZVP at PBE geometry: E = -20728.2038 eV, gap 3.47, 43 s
+C20 cage|B3LYP/def2-TZVP at PBE geometry: E = -20726.5069 eV, gap 1.88, 141 s
+C20 ring|PBE0/def2-TZVP at PBE geometry: E = -20702.6801 eV, gap 1.92, 25 s
+C20 bowl|PBE0/def2-TZVP at PBE geometry: E = -20703.8449 eV, gap 3.86, 28 s
+C20 cage|PBE0/def2-TZVP at PBE geometry: E = -20703.7688 eV, gap 2.16, 26 s
+~/anaconda3/envs/dft7324/bin/python3 model_dft.py c20xc  3964.65s user 422.39s system 876% cpu 8:20.73 total
+EXIT 0
+--- 12/17 LDA rerun as SLATER,VWN5 (the first LDA entries were exchange-only)
+C20 ring|LDA/def2-TZVP at PBE geometry: E = -20542.0694 eV, gap 0.68, 12 s
+C20 bowl|LDA/def2-TZVP at PBE geometry: E = -20544.1828 eV, gap 2.14, 15 s
+C20 cage|LDA/def2-TZVP at PBE geometry: E = -20545.3162 eV, gap 0.73, 19 s
+~/anaconda3/envs/dft7324/bin/python3 model_dft.py c20xc  590.89s user 24.48s system 1328% cpu 46.334 total

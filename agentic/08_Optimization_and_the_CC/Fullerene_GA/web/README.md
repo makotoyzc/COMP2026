@@ -43,6 +43,17 @@ two bond lengths in Å, rounded to four decimals.
 | `c20_isomer_energies_eV_per_atom` | Relaxed C₂₀ isomer energies in the same order as the names |
 | `c60_ref_energy_eV_per_atom` | Relaxed reference C₆₀ energy for comparison |
 
+### Step 9: the energy-model study (added 2026-12-17)
+
+All four use the cluster keys above (`coords_angstrom`, `bonds`, `ring_counts`, `pentagons`).
+
+| File | Source | Main keys |
+| --- | --- | --- |
+| `model_vibrations.json` | `model_vibrations.npz` | `modes`: 46 distinct vibrations, each with `label` (Ih irrep), `n` (its count within that irrep, low to high), `cm1` (frequency, cm⁻¹), `deg`, `seen_in` (`"IR"`, `"Raman"` or null), `exp_cm1` (measured, or null), `displacement` (one `[dx, dy, dz]` per atom, largest = 1, arbitrary unit) |
+| `model_levels.json` | `model_levels.npz` | `levels` (64 distinct levels: `eV`, `deg`, `label`, `occupied`), `homo` (index into `levels`), `gap_eV`, `orbitals` (8 around the gap: per-atom `s` and `p_radial` coefficients, `pi_weight`) |
+| `model_isomers.json` | `model_isomers.npz`, `model_xtb.json`, `model_dft.json` | `structures` (9: `name`, energies `tb`, `xtb`, `pbe` in eV per cluster relative to the C₂₀ cage or C₆₀ Ih, null where not computed; gaps; TB geometry), `c20_functionals_def2tzvp`, `c20_pbe_def2svp`, `c60_bonds_angstrom`, `seconds_per_call_c60` |
+| `model_smearing.json` | `model_smearing.npz` | `runs` (one per kT: `kT_eV`, 360 `above_c60_eV_per_atom`, `calls`, `line_search_failures`, `three_bonded_atoms`) |
+
 ## Viewer
 
 `c60_viewer.js` exports `mountViewer(canvas, frames, opts)`. Give the canvas a

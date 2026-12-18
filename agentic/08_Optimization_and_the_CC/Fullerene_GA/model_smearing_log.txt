@@ -1,0 +1,10 @@
+360 starts x 3 temperatures: 1080 jobs on 18 processes in 396.8 s
+random starts with no gap (< 0.05 eV): 47%
+kT (eV)  median above C60  best above C60  3-coordinated atoms (median)  line-search failures  calls (median)
+   0.0   +0.960           +0.771             20                          0.0%                 799
+   0.1   +0.957           +0.752             20                          0.0%                 998
+   0.3   +0.935           +0.719             21                          0.0%                1032
+kT = 0.1: lower than the kT = 0 run from the same start in 51%, higher in 47%; mean change -0.0006 eV/atom
+kT = 0.3: lower than the kT = 0 run from the same start in 63%, higher in 37%; mean change -0.0233 eV/atom
+~/anaconda3/bin/python3 model_smearing.py  6574.50s user 158.23s system 1695% cpu 6:37.14 total
+EXIT 0

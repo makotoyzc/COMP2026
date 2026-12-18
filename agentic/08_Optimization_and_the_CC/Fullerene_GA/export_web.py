@@ -185,6 +185,88 @@ def anneal_path(every=5):
             "c60_energy_eV_per_atom": round(float(d["target"]), 6), "frames": frames}
 
 
+def model_vibrations():
+    """Step 9: every distinct C60 vibration in the model with one displacement pattern of its
+    degenerate set (for animation), and the measured frequency where there is one."""
+    d = np.load(ROOT / "model_vibrations.npz")
+    R, V = d["R"], d["V"]
+    first = np.concatenate(([0], np.cumsum(d["groups"])[:-1]))
+    exp = {(str(n), int(k)): int(e) for n, k, e in zip(d["cmp_name"], d["cmp_k"], d["cmp_exp"])}
+    count, modes = {}, []
+    for s, g, lab, f in zip(first, d["groups"], d["labels"], d["freq"]):
+        if abs(f) < 5:                                # the 6 translations and rotations
+            continue
+        lab = str(lab)
+        count[lab] = count.get(lab, 0) + 1
+        u = V[:, s].reshape(-1, 3)                   # one mass: displacements have this shape
+        modes.append({"label": lab, "n": count[lab], "cm1": round(float(f), 1), "deg": int(g),
+                      "seen_in": "IR" if lab == "T1u" else "Raman" if lab in ("Ag", "Hg") else None,
+                      "exp_cm1": exp.get((lab, count[lab])),
+                      "displacement": (u / np.abs(u).max()).round(3).tolist()})
+    return {"note": "displacement: largest atom moves 1 (arbitrary unit); one member of each degenerate set",
+            **geometry(R), "modes": modes}
+
+
+def model_levels(around=4):
+    """Step 9: the C60 electron levels in the model, labeled by symmetry, and the orbitals next
+    to the gap on each atom: its s part and its p part along the radius (the pi part)."""
+    d = np.load(ROOT / "model_levels.npz")
+    R = np.load(ROOT / "model_vibrations.npz")["R"]
+    R = R - R.mean(0)
+    rhat = R / np.linalg.norm(R, axis=1, keepdims=True)
+    homo = int(d["homo"])
+    first = np.concatenate(([0], np.cumsum(d["deg"])[:-1]))
+    levels = [{"eV": round(float(e), 4), "deg": int(g), "label": str(lab), "occupied": k <= homo}
+              for k, (e, g, lab) in enumerate(zip(d["level"], d["deg"], d["labels"]))]
+    orbitals = []
+    for k in range(homo - around + 1, homo + around + 1):
+        c = d["V"][:, first[k]].reshape(-1, 4)
+        p_rad = (c[:, 1:] * rhat).sum(1)
+        orbitals.append({"level": k, "label": levels[k]["label"], "eV": levels[k]["eV"],
+                         "s": c[:, 0].round(4).tolist(), "p_radial": p_rad.round(4).tolist(),
+                         "pi_weight": round(float((p_rad ** 2).sum()), 4)})
+    return {"homo": homo, "gap_eV": round(levels[homo + 1]["eV"] - levels[homo]["eV"], 4),
+            **geometry(R), "levels": levels, "orbitals": orbitals}
+
+
+def model_isomers():
+    """Step 9: the nine test structures in three energy models (our TB, GFN2-xTB, PBE)."""
+    sys.path.insert(0, str(ROOT))
+    import model_xtb
+    d = np.load(ROOT / "model_isomers.npz")
+    dft = json.loads((ROOT / "model_dft.json").read_text())
+    rows = model_xtb.table()
+    for k, r in enumerate(rows):
+        r.update({key: (None if not np.isfinite(r[key]) else round(r[key], 3)) for key in ("tb", "xtb", "pbe")})
+        r.update(geometry(d[f"R{k}"]))
+    xc = {x: {s: round(dft[f"C20 {s}|{x}/def2-TZVP at PBE geometry"]["E"]
+                       - dft[f"C20 cage|{x}/def2-TZVP at PBE geometry"]["E"], 3) for s in ("ring", "bowl")}
+          for x in ["LDA", "PBE", "r2SCAN", "B3LYP", "PBE0"]}
+    x = json.loads((ROOT / "model_xtb.json").read_text())["C60 Ih"]
+    return {"units": "eV per cluster, relative to the C20 cage or the C60 Ih cage",
+            "pbe_note": "C20: PBE/def2-TZVP at the PBE/def2-SVP geometry; C60: PBE/def2-SVP single points at the TB geometries",
+            "c20_pbe_def2svp": {s: round(dft[f"C20 {s}|PBE/def2-SVP relaxed"]["E"] - dft["C20 cage|PBE/def2-SVP relaxed"]["E"], 3)
+                                for s in ("ring", "bowl")},
+            "structures": rows, "c20_functionals_def2tzvp": xc,
+            "c60_bonds_angstrom": {"tb": [round(v, 3) for v in x["bonds_tb"]],
+                                   "xtb": [round(v, 3) for v in x["bonds_xtb"]], "experiment": [1.401, 1.458]},
+            "seconds_per_call_c60": {"tb": round(x["sec_per_call_tb"], 4), "xtb": round(x["sec_per_call_xtb"], 3),
+                                     "pbe_energy_only_18_threads": round(dft["C60 Ih|PBE/def2-SVP at TB geometry"]["seconds"], 1)}}
+
+
+def model_smearing():
+    """Step 9: random C60 starts relaxed with and without an electronic temperature."""
+    d = np.load(ROOT / "model_smearing.npz")
+    out = {"c60_energy_eV_per_atom": round(float(d["E_ref"]), 6), "runs": []}
+    for kT in np.unique(d["kT"]):
+        m = d["kT"] == kT
+        dE = d["Eb"][m] - d["E_ref"]
+        out["runs"].append({"kT_eV": float(kT), "above_c60_eV_per_atom": dE.round(4).tolist(),
+                            "calls": d["calls"][m].tolist(), "line_search_failures": int(d["abnormal"][m].sum()),
+                            "three_bonded_atoms": d["z3"][m].tolist()})
+    return out
+
+
 def main():
     multistart = random_multistart()
     exports = {
@@ -194,6 +276,10 @@ def main():
         "searches.json": searches(),
         "gallery.json": gallery(),
         "anneal_path.json": anneal_path(),
+        "model_vibrations.json": model_vibrations(),
+        "model_levels.json": model_levels(),
+        "model_isomers.json": model_isomers(),
+        "model_smearing.json": model_smearing(),
     }
     web = ROOT / "web"
     web.mkdir(exist_ok=True)
